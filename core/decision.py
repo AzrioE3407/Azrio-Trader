@@ -1,83 +1,13 @@
-# AzrioTrade AI
-# Модуль принятия торгового решения
-
-
-def make_decision(signal, confidence, risk_ok=True):
-
-    decision = "WAIT"
-    reason = []
-
-
-    if not risk_ok:
-
-        decision = "BLOCK"
-        reason.append("❌ Риск превышен")
-
-        return {
-            "decision": decision,
-            "reason": reason
-        }
-
-
-    if signal == "BUY":
-
-        if confidence >= 70:
-
-            decision = "ENTER_LONG"
-            reason.append("✓ Сигнал BUY подтверждён")
-            reason.append("✓ Уверенность выше 70%")
-
-        else:
-
-            decision = "WAIT"
-            reason.append("⚠ Недостаточная уверенность")
-
-
-    elif signal == "SELL":
-
-        if confidence >= 70:
-
-            decision = "ENTER_SHORT"
-            reason.append("✓ Сигнал SELL подтверждён")
-            reason.append("✓ Уверенность выше 70%")
-
-        else:
-
-            decision = "WAIT"
-            reason.append("⚠ Недостаточная уверенность")
-
-
-    else:
-
-        decision = "WAIT"
-        reason.append("• Нет торгового сигнала")
-
-
-    return {
-        "decision": decision,
-        "reason": reason
-    }
-
-
-
-if __name__ == "__main__":
-
-
-    result = make_decision(
-        signal="BUY",
-        confidence=85,
-        risk_ok=True
-    )
-
-
-    print("🤖 AzrioTrade Decision Engine")
-    print("-" * 40)
-
-    print(
-        f"Решение: {result['decision']}"
-    )
-
-    print("\nПричины:")
-
-    for item in result["reason"]:
-        print(item)
+"""Fail-closed trade decision gate."""
+def make_decision(signal, confidence, risk_ok=True, context_ready=False, data_complete=True, position_open=False):
+    if position_open:
+        return {"decision": "MANAGE_POSITION", "reason": ["Уже есть открытая позиция"]}
+    reasons = []
+    if not data_complete: reasons.append("Неполные или устаревшие рыночные данные")
+    if not context_ready: reasons.append("Не все обязательные источники рынка доступны")
+    if not risk_ok: reasons.append("Риск-менеджер запретил вход")
+    if signal not in ("BUY", "SELL"): reasons.append("Нет согласованного направленного сигнала")
+    if not isinstance(confidence, (int, float)) or confidence < 80:
+        reasons.append("Недостаточный score confluence (минимум 80/100)")
+    if reasons: return {"decision": "WAIT", "reason": reasons}
+    return {"decision": "ENTER_LONG" if signal == "BUY" else "ENTER_SHORT", "reason": ["Все проверки допуска пройдены"]}

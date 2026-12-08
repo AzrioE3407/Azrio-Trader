@@ -1,75 +1,20 @@
-# AzrioTrade AI
-# Модуль оценки уверенности сигнала
-
-def calculate_confidence(price, ema, rsi, signal):
-
-    score = 0
-    reasons = []
-
-    # Проверка тренда
-    if price > ema:
-        score += 40
-        reasons.append("✓ Цена выше EMA (тренд вверх)")
-
-    elif price < ema:
-        score += 40
-        reasons.append("✓ Цена ниже EMA (тренд вниз)")
-
+"""Confluence score (0-100); deliberately NOT a win probability."""
+def calculate_confidence(price, ema, rsi, signal, timeframes=None):
+    score, reasons = 0, []
+    if not all(isinstance(x, (int, float)) for x in (price, ema, rsi)):
+        return {"confidence": 0, "score": 0, "is_probability": False, "reasons": ["Некорректные данные"]}
+    direction = "BULL" if signal == "BUY" else "BEAR" if signal == "SELL" else "NEUTRAL"
+    if (direction == "BULL" and price > ema) or (direction == "BEAR" and price < ema):
+        score += 20; reasons.append("Цена согласуется с направлением сигнала")
     else:
-        reasons.append("• Цена около EMA")
-
-
-    # Проверка RSI
-    if 40 <= rsi <= 65:
-        score += 30
-        reasons.append("✓ RSI в нормальной зоне")
-
-    elif rsi < 30:
-        score += 20
-        reasons.append("✓ Возможная перепроданность")
-
-    elif rsi > 70:
-        score += 10
-        reasons.append("⚠ RSI показывает перекупленность")
-
-
-    # Проверка сигнала
-    if signal in ["BUY", "SELL"]:
-        score += 30
-        reasons.append("✓ Есть направленный сигнал")
-
+        reasons.append("Нет подтверждения цены относительно EMA")
+    if (direction == "BULL" and 40 <= rsi <= 65) or (direction == "BEAR" and 35 <= rsi <= 60):
+        score += 15; reasons.append("RSI не находится в экстремальной зоне")
     else:
-        score += 10
-        reasons.append("• Нет сильного сигнала")
-
-
-    if score > 100:
-        score = 100
-
-
-    return {
-        "confidence": score,
-        "reasons": reasons
-    }
-
-
-if __name__ == "__main__":
-
-    result = calculate_confidence(
-        price=47529,
-        ema=47334,
-        rsi=55,
-        signal="BUY"
-    )
-
-    print("🤖 AzrioTrade Confidence Engine")
-    print("-" * 40)
-
-    print(
-        f"Уверенность: {result['confidence']}%"
-    )
-
-    print("\nПричины:")
-
-    for reason in result["reasons"]:
-        print(reason)
+        reasons.append("RSI не подтверждает безопасный импульс")
+    if timeframes:
+        aligned = sum(v.get("trend") == direction for v in timeframes.values())
+        score += round(45 * aligned / max(len(timeframes), 1))
+        reasons.append(f"Согласование таймфреймов: {aligned}/{len(timeframes)}")
+    if signal in ("BUY", "SELL"): score += 20
+    return {"confidence": min(score, 100), "score": min(score, 100), "is_probability": False, "reasons": reasons}
