@@ -199,7 +199,7 @@ def index():
 
         total=len(history),
 
-        mode="AI ACTIVE",
+        mode=("PAPER MONITOR RUNNING" if get_status()["running"] else "PAPER MONITOR STOPPED"),
 
         history=history,
 
