@@ -97,8 +97,11 @@ class PaperDatabasePersistenceTests(unittest.TestCase):
             self.assertTrue(status["paper_trading"]["position"]["integrity_error"])
             self.assertEqual(status["paper_trading"]["position"]["quantity"],0)
             self.assertFalse(web_controller.start_bot())
-            with sqlite3.connect(database.DB_NAME) as check:
+            check=sqlite3.connect(database.DB_NAME)
+            try:
                 columns={row[1] for row in check.execute("PRAGMA table_info(paper_trades)")}
+            finally:
+                check.close()
             self.assertIn("quantity",columns)
             self.assertIn("fees",columns)
 
