@@ -78,5 +78,29 @@ class PaperDatabasePersistenceTests(unittest.TestCase):
             self.assertTrue(database.close_paper_trade(trade_id,0.4,"TEST",0.1))
             self.assertIsNone(database.get_open_trade())
 
+    def test_legacy_schema_is_migrated_before_status_and_invalid_row_blocks_start(self):
+        import sqlite3, tempfile
+        from pathlib import Path
+        from core import database, web_controller
+        with tempfile.TemporaryDirectory() as folder, patch.object(database,"DB_NAME",Path(folder)/"legacy.db"):
+            conn=sqlite3.connect(database.DB_NAME)
+            conn.execute("""CREATE TABLE paper_trades(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,side TEXT,entry REAL,current_price REAL,
+                stop_loss REAL,take_profit REAL,profit REAL DEFAULT 0,status TEXT,
+                open_time TEXT,close_time TEXT)""")
+            conn.execute("""INSERT INTO paper_trades(
+                side,entry,current_price,stop_loss,take_profit,profit,status,open_time)
+                VALUES('LONG',100,101,98,104,0,'OPEN','2026-01-01')""")
+            conn.commit(); conn.close()
+            status=web_controller.get_status()
+            self.assertTrue(status["position_integrity_error"])
+            self.assertTrue(status["paper_trading"]["position"]["integrity_error"])
+            self.assertEqual(status["paper_trading"]["position"]["quantity"],0)
+            self.assertFalse(web_controller.start_bot())
+            with sqlite3.connect(database.DB_NAME) as check:
+                columns={row[1] for row in check.execute("PRAGMA table_info(paper_trades)")}
+            self.assertIn("quantity",columns)
+            self.assertIn("fees",columns)
+
 
 if __name__=="__main__": unittest.main()
