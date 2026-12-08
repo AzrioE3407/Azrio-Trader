@@ -1,5 +1,6 @@
 """Thread-safe monitor lifecycle; invalid persisted positions block startup."""
 import threading
+from core.database import init_database
 from core.monitor import start_monitor
 from core.paper_trader import get_status as get_paper_status
 
@@ -14,6 +15,9 @@ def _run():
 
 def start_bot():
     global _bot_thread
+    # API callers may hit /start before visiting the dashboard. Always migrate
+    # an older SQLite schema before reading tuple fields such as quantity.
+    init_database()
     paper=get_paper_status()
     position=paper.get("position")
     if position and position.get("integrity_error"):
@@ -30,6 +34,8 @@ def stop_bot():
     return True
 
 def get_status():
+    # /status and /start must be safe even when called before GET /.
+    init_database()
     with _lock:
         alive=bool(_bot_thread and _bot_thread.is_alive())
         enabled=alive and not _stop_event.is_set()
