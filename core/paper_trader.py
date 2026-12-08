@@ -45,5 +45,5 @@ def get_status():
     if trade:
         qty=float(trade[11] or 0) if len(trade)>11 else 0
         position={"side":trade[1],"entry":trade[2],"current_price":trade[3],"stop_loss":trade[4],
-                  "take_profit":trade[5],"profit":trade[6],"quantity":qty}
+                  "take_profit":trade[5],"profit":trade[6],"floating_profit":trade[6],"quantity":qty}
     return {"balance":balance,"position":position,"trades":get_recent_trades(100)}
