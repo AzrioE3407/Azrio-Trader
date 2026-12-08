@@ -52,4 +52,31 @@ class PaperTraderGuardTests(unittest.TestCase):
             result=paper_trader.update_position(110)
         self.assertEqual(result["quantity"],2.0); self.assertEqual(u.call_args.args[0],7)
 
+
+class PaperDatabasePersistenceTests(unittest.TestCase):
+    def test_database_rejects_zero_quantity_and_duplicate_open_trade(self):
+        import tempfile
+        from pathlib import Path
+        from core import database
+        with tempfile.TemporaryDirectory() as folder, patch.object(database,"DB_NAME",Path(folder)/"test.db"):
+            database.init_database()
+            with self.assertRaises(ValueError):
+                database.save_paper_trade("LONG",100,98,104,0,0.1)
+            first=database.save_paper_trade("LONG",100,98,104,0.5,0.05)
+            self.assertGreater(first,0)
+            with self.assertRaises(RuntimeError):
+                database.save_paper_trade("SHORT",100,102,96,0.5,0.05)
+
+    def test_database_updates_and_closes_only_matching_valid_trade(self):
+        import tempfile
+        from pathlib import Path
+        from core import database
+        with tempfile.TemporaryDirectory() as folder, patch.object(database,"DB_NAME",Path(folder)/"test.db"):
+            database.init_database()
+            trade_id=database.save_paper_trade("LONG",100,98,104,0.5,0.05)
+            self.assertTrue(database.update_paper_trade(trade_id,101,0.4))
+            self.assertTrue(database.close_paper_trade(trade_id,0.4,"TEST",0.1))
+            self.assertIsNone(database.get_open_trade())
+
+
 if __name__=="__main__": unittest.main()
