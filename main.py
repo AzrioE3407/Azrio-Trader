@@ -54,7 +54,7 @@ def start_agent():
 
     confidence_value = confidence["confidence"]
 
-    print(f"Уверенность: {confidence_value}%")
+    print(f"Score согласования: {confidence_value}/100 (не вероятность выигрыша)")
 
     for reason in confidence["reasons"]:
         print(reason)

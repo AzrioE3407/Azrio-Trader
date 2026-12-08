@@ -40,7 +40,7 @@ def write_log(
         f"EMA:{ema} | "
         f"RSI:{rsi} | "
         f"SIGNAL:{signal} | "
-        f"CONF:{confidence}% | "
+        f"CONFLUENCE_SCORE:{confidence}/100 | "
         f"ACTION:{decision} | "
         f"SIZE:{position_size} BTC\n"
     )
