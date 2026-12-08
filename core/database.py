@@ -8,10 +8,10 @@ def get_connection():
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=15000")
     return conn
-def _columns(conn, table):
+@contextmanager\ndef _connection():\n    conn = get_connection()\n    try:\n        yield conn\n        conn.commit()\n    finally:\n        conn.close()\n\ndef _columns(conn, table):
     return {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
 def init_database():
-    with get_connection() as conn:
+    with _connection() as conn:
         conn.execute("""CREATE TABLE IF NOT EXISTS market_history(
             id INTEGER PRIMARY KEY AUTOINCREMENT,time TEXT,price REAL,ema REAL,rsi REAL,signal TEXT)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS paper_trades(
