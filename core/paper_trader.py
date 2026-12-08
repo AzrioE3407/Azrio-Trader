@@ -17,7 +17,7 @@ def update_position(price):
     trade=get_open_trade()
     if not trade: return None
     # Legacy column order: id, side, entry, current, stop, target, profit, status, open, close, quantity...
-    side,entry=trade[1],float(trade[2]); qty=float(trade[11] or 0) if len(trade)>11 else 0
+    side,entry=trade[1],float(trade[2]); qty=float(trade[10] or 0) if len(trade)>11 else 0
     pnl,fees=_pnl(side,entry,float(price),qty)
     update_paper_trade(price,pnl,peak_profit=pnl,fees=fees)
     return {"side":side,"entry":entry,"current_price":float(price),"quantity":qty,"floating_profit":round(pnl,4)}
