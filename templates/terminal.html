@@ -1,76 +1,135 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <title>AzrioTrade Terminal</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <script src="/static/app.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d16">
+  <title>AzrioTrade — Trading Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
 </head>
 <body>
-<div class="topbar">
-    <div class="logo">🚀 AzrioTrade AI</div>
-    <div class="status">🟢 ONLINE</div>
-</div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="AzrioTrade home">
+        <span class="brand-mark">A</span><span class="brand-name">azrio<span>trade</span></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav-item active" href="#overview"><span class="nav-icon">◫</span> Overview</a>
+      <a class="nav-item" href="#market"><span class="nav-icon">⌁</span> Market scanner</a>
+      <a class="nav-item" href="#paper"><span class="nav-icon">▤</span> Paper trading</a>
+      <a class="nav-item" href="#activity"><span class="nav-icon">◷</span> Activity</a>
+      <div class="sidebar-bottom">
+        <div class="mode-card"><span class="mode-dot"></span><div><b>Paper environment</b><small>No live orders are sent</small></div></div>
+        <div class="sidebar-foot">AZRIOTRADE TERMINAL <span>v1.0</span></div>
+      </div>
+    </aside>
 
-<div class="grid">
-    <div class="panel">
-        <h3>📊 MARKET</h3>
-        <div class="value">{{ price }}</div>
-        <p>BTC / USDT</p>
-        <p>EMA: {{ ema }}</p>
-        <p>RSI: {{ rsi }}</p>
-        <p>Signal: <b>{{ signal }}</b></p>
-    </div>
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb">Workspace <span>/</span> <b>Overview</b></div>
+        <div class="top-actions">
+          <div class="connection"><i id="connection-dot"></i><span id="connection-label">Checking connection</span></div>
+          <div class="avatar">AT</div>
+        </div>
+      </header>
 
-    <div class="panel">
-        <h3>🤖 AI DECISION</h3>
-        <div class="decision {{ decision_class }}">{{ decision }}</div>
-        <p>Confluence score: <b>{{ confidence }} / 100</b></p>
-    </div>
+      <section class="page-heading" id="overview">
+        <div><div class="eyebrow">TRADING WORKSPACE</div><h1>Market overview</h1><p class="subheading">Your strategy, market context and paper account in one place.</p></div>
+        <div class="heading-actions"><span class="paper-tag"><i></i> PAPER TRADING</span><button class="button button-quiet" id="refresh-button" type="button">↻ <span>Refresh</span></button></div>
+      </section>
 
-    <div class="panel">
-        <h3>🛡 RISK</h3>
-        <p>{{ position_label }}:</p>
-        <div class="value small">{{ position }}</div>
-        <p>BTC</p>
-        <p>Stop: {{ stop }}</p>
-    </div>
+      <section class="metric-grid" aria-label="Market summary">
+        <article class="metric-card primary-metric" id="market">
+          <div class="card-top"><span class="metric-label">BTC / USDT</span><span class="metric-icon">₿</span></div>
+          <div class="metric-value" id="market-price">{{ "%.2f"|format(price|float) if price else "—" }}<span class="currency">USDT</span></div>
+          <div class="metric-foot"><span class="live-indicator"></span> Latest recorded market price</div>
+        </article>
+        <article class="metric-card">
+          <div class="card-top"><span class="metric-label">AI DECISION</span><span class="metric-icon violet">✳</span></div>
+          <div class="decision-value {{ decision_class }}" id="decision-value">{{ decision|replace("_", " ") }}</div>
+          <div class="metric-foot">Signal <b id="market-signal">{{ signal }}</b></div>
+        </article>
+        <article class="metric-card">
+          <div class="card-top"><span class="metric-label">CONFIDENCE SCORE</span><span class="metric-icon blue">◎</span></div>
+          <div class="metric-value">{{ confidence }}<span class="unit">/ 100</span></div>
+          <div class="progress-track"><span style="width: {{ [confidence|int, 100]|min }}%"></span></div>
+          <div class="metric-foot">Model score · not a probability</div>
+        </article>
+        <article class="metric-card">
+          <div class="card-top"><span class="metric-label">ANALYSIS HISTORY</span><span class="metric-icon amber">▥</span></div>
+          <div class="metric-value">{{ total }}</div>
+          <div class="metric-foot">Recorded analysis snapshots</div>
+        </article>
+      </section>
 
-    <div class="panel">
-        <h3>📈 PERFORMANCE</h3>
-        <div class="value small">{{ total }}</div>
-        <p>Analyses</p>
-        <p>{{ mode }}</p>
-    </div>
-</div>
+      <section class="content-grid">
+        <article class="panel market-panel">
+          <div class="panel-heading"><div><div class="eyebrow">MARKET SNAPSHOT</div><h2>BTC / USDT</h2></div><span class="subtle-chip">Last stored values</span></div>
+          <div class="market-stats">
+            <div class="stat-block"><span>EMA</span><b>{{ "%.2f"|format(ema|float) if ema else "—" }}</b></div>
+            <div class="stat-block"><span>RSI</span><b>{{ "%.2f"|format(rsi|float) if rsi else "—" }}</b></div>
+            <div class="stat-block"><span>Signal</span><b>{{ signal }}</b></div>
+          </div>
+          <div class="snapshot-note"><span class="note-icon">i</span><span>This panel shows the latest values stored by the dashboard. It is not a live price chart.</span></div>
+        </article>
 
-<div class="panel">
-    <h3>💰 PAPER TRADING</h3>
-    <p>Balance: <b>${{ paper_balance }}</b></p>
-    {% if paper_position %}
-        <p>Position: <b>{{ paper_position["side"] }}</b></p>
-        <p>Quantity: {{ paper_position["quantity"] }} BTC</p>
-        <p>Entry: {{ paper_position["entry"] }}</p>
-        <p>Current: {{ paper_position["current_price"] }}</p>
-        <p>Floating P/L: <b>{{ paper_position["floating_profit"] }}</b></p>
-        <p>Stop: {{ paper_position["stop_loss"] }}</p>
-        <p>Target: {{ paper_position["take_profit"] }}</p>
-    {% else %}
-        <p>Position: <b>NO OPEN TRADE</b></p>
-    {% endif %}
-    <p>Trades: {{ paper_trades|length }}</p>
-</div>
+        <article class="panel engine-panel">
+          <div class="panel-heading"><div><div class="eyebrow">AUTOMATION</div><h2>AI engine</h2></div><span class="engine-status" id="engine-status"><i></i>{{ mode }}</span></div>
+          <p class="panel-description">Control the paper-trading monitor. Stopping new entries does not disable supervision of an open paper position.</p>
+          <div class="engine-actions"><button class="button button-primary" id="start-button" type="button">▶ <span>Start engine</span></button><button class="button button-danger" id="stop-button" type="button">Ⅱ <span>Stop entries</span></button></div>
+          <div class="engine-foot"><span id="engine-detail">Status is checked automatically</span><span class="pulse"></span></div>
+        </article>
+      </section>
 
-<div class="controls">
-    <button onclick="startAI()">▶ START AI</button>
-    <button onclick="updateDashboard()">🔄 UPDATE</button>
-    <button onclick="stopAI()">⏸ STOP</button>
-</div>
+      <section class="content-grid lower-grid" id="paper">
+        <article class="panel paper-panel">
+          <div class="panel-heading"><div><div class="eyebrow">SIMULATED ACCOUNT</div><h2>Paper trading</h2></div><span class="subtle-chip">No exchange orders</span></div>
+          <div class="balance-label">Available balance</div>
+          <div class="balance-value" id="paper-balance">$ {{ "%.2f"|format(paper_balance|float) }}</div>
+          {% if paper_position %}
+          <div class="position-banner"><span class="position-dot"></span><div><b>Open {{ paper_position["side"] }} position</b><small>Position is being monitored</small></div><span class="position-state">OPEN</span></div>
+          <div class="position-grid">
+            <div><span>Quantity</span><b>{{ paper_position.get("quantity", "—") }} BTC</b></div>
+            <div><span>Entry price</span><b>{{ paper_position["entry"] }}</b></div>
+            <div><span>Mark price</span><b>{{ paper_position["current_price"] }}</b></div>
+            <div><span>Floating P/L</span><b>{{ paper_position["floating_profit"] }}</b></div>
+            <div><span>Stop loss</span><b>{{ paper_position["stop_loss"] }}</b></div>
+            <div><span>Take profit</span><b>{{ paper_position["take_profit"] }}</b></div>
+          </div>
+          {% else %}
+          <div class="empty-position"><span class="empty-icon">◇</span><div><b>No open paper position</b><p>When a validated paper entry is opened, its details will appear here.</p></div></div>
+          {% endif %}
+          <div class="paper-footer"><span>Total recorded trades</span><b id="trade-count">{{ paper_trades|length }}</b></div>
+        </article>
 
-<div class="panel history">
-    <h3>📜 LAST DECISIONS</h3>
-    {% for row in history[:8] %}
-        <div class="row">{{ row[1] }} | BTC {{ row[2] }} | {{ row[5] }}</div>
-    {% endfor %}
-</div>
+        <article class="panel risk-panel">
+          <div class="panel-heading"><div><div class="eyebrow">POSITION SIZING</div><h2>Risk overview</h2></div><span class="risk-shield">⬡</span></div>
+          <div class="risk-number">{{ position }}<small>BTC</small></div>
+          <div class="risk-caption">{{ position_label }}</div>
+          <div class="risk-divider"></div>
+          <div class="risk-row"><span>Stop loss reference</span><b>{{ stop }}</b></div>
+          <div class="risk-row"><span>Risk policy</span><b>1% max per trade</b></div>
+          <div class="risk-disclaimer">Displayed sizing is informational. Entries remain blocked until required market context is validated.</div>
+        </article>
+      </section>
+
+      <section class="panel activity-panel" id="activity">
+        <div class="panel-heading"><div><div class="eyebrow">RECENT ACTIVITY</div><h2>Decision history</h2></div><span class="subtle-chip">{{ history|length }} records shown</span></div>
+        {% if history %}
+        <div class="table-wrap"><table><thead><tr><th>TIME</th><th>SYMBOL</th><th>PRICE</th><th>INDICATORS</th><th>SIGNAL</th></tr></thead><tbody>
+        {% for row in history[:10] %}<tr><td class="mono">{{ row[1] }}</td><td>BTC / USDT</td><td class="mono">{{ row[2] }}</td><td class="muted-cell">EMA {{ row[3] }} · RSI {{ row[4] }}</td><td><span class="signal-pill {{ 'positive' if row[5] == 'BUY' else 'negative' if row[5] == 'SELL' else 'neutral' }}">{{ row[5] }}</span></td></tr>{% endfor %}
+        </tbody></table></div>
+        {% else %}
+        <div class="empty-history">No analysis history has been recorded yet.</div>
+        {% endif %}
+      </section>
+      <footer class="footer"><span>AZRIOTRADE <b>·</b> PAPER ENVIRONMENT</span><span>Market decisions are gated by data quality and risk controls.</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
